@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartRules - Precursor Chemical Operator License</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+
+  .sidebar { width: 280px; min-width: 280px; transition: margin-left 0.25s ease; }
+  .sidebar.collapsed { margin-left: -280px; }
+
+  .nav-link { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 0.375rem; font-size: 0.82rem; color: #4b5563; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+  .nav-link:hover { background: #f3f4f6; color: #1f2937; }
+  .nav-link.active { background: #eef2ff; color: #4f46e5; font-weight: 600; }
+  .nav-badge { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 600; flex-shrink: 0; }
+  .nav-link .nav-badge { background: #e5e7eb; color: #6b7280; }
+  .nav-link.active .nav-badge { background: #4f46e5; color: white; }
+
+  .block-card { background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .block-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.25rem; cursor: pointer; user-select: none; transition: background 0.15s; }
+  .block-header:hover { background: #f9fafb; }
+  .block-num { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; background: #4f46e5; color: white; flex-shrink: 0; }
+  .block-title { font-weight: 600; font-size: 0.95rem; color: #1f2937; }
+  .block-counts { font-size: 0.75rem; color: #9ca3af; margin-left: auto; white-space: nowrap; }
+  .block-chevron { transition: transform 0.2s; color: #9ca3af; flex-shrink: 0; }
+  .block-chevron.collapsed { transform: rotate(-90deg); }
+
+  .req-table { width: 100%; border-collapse: collapse; }
+  .req-table th { position: sticky; top: 0; z-index: 5; background: #f8fafc; border-bottom: 2px solid #e2e8f0; padding: 0.5rem 0.25rem; font-size: 0.68rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; }
+  .req-table th.name-col { text-align: left; padding-left: 1rem; min-width: 240px; }
+  .req-table th.type-col { width: 64px; }
+  .req-table th.unit-col { width: 100px; min-width: 80px; font-size: 0.6rem; line-height: 1.3; padding: 0.4rem 0.15rem; }
+
+  .req-row { transition: background 0.1s; }
+  .req-row:hover { background: rgba(243,244,246,0.5) !important; }
+  .req-row td { padding: 0.5rem 0.25rem; border-bottom: 1px solid #f1f5f9; font-size: 0.84rem; }
+  .req-row td.name-cell { padding-left: 1rem; color: #374151; }
+  .req-row td.unit-cell { text-align: center; }
+
+  .req-row.row-doc { background: rgba(219,234,254,0.3); }
+  .req-row.row-cond { background: rgba(254,243,199,0.3); }
+
+  .type-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 9999px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.03em; }
+  .type-data { background: #dbeafe; color: #1e40af; }
+  .type-doc { background: #fce7f3; color: #9d174d; }
+  .type-cond { background: #fef3c7; color: #92400e; }
+
+  .vcell { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; font-size: 0.65rem; font-weight: 700; color: white; border: 2px solid transparent; }
+  .vcell.off { background: #e5e7eb; border-color: #d1d5db; }
+  .vcell.on-D { background: #16a34a; border-color: #15803d; }
+  .vcell.on-I { background: #f59e0b; border-color: #d97706; }
+  .vcell.on-C { background: #9333ea; border-color: #7e22ce; }
+  .vcell:hover { transform: scale(1.15); }
+
+  .legend-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+
+  .sidebar-collapse-btn { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; cursor: pointer; font-size: 0.72rem; color: #9ca3af; border-bottom: 1px solid #e5e7eb; margin-bottom: 0.75rem; transition: color 0.15s; }
+  .sidebar-collapse-btn:hover { color: #4b5563; }
+  .sidebar-expand-tab { position: fixed; top: 50%; left: 0; transform: translateY(-50%); z-index: 40; width: 24px; height: 80px; background: #4f46e5; border-radius: 0 0.5rem 0.5rem 0; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 2px 0 6px rgba(0,0,0,0.15); transition: opacity 0.25s; }
+  .sidebar-expand-tab:hover { background: #4338ca; }
+  .sidebar-expand-tab svg { color: white; }
+  .sidebar.collapsed ~ .sidebar-expand-tab { display: flex; }
+
+  .header-bar { background: linear-gradient(135deg, #312e81 0%, #4338ca 50%, #4f46e5 100%); color: white; padding: 1.5rem 2rem; }
+  .header-bar h1 { font-size: 1.35rem; font-weight: 700; }
+  .header-bar p { font-size: 0.85rem; opacity: 0.85; margin-top: 0.25rem; }
+
+  .un-badge { display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.15); padding: 0.3rem 0.75rem; border-radius: 0.375rem; font-size: 0.72rem; font-weight: 500; margin-top: 0.75rem; }
+
+  @media print {
+    .sidebar, .sidebar-toggle { display: none !important; }
+    .main-content { margin-left: 0 !important; }
+  }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<!-- Header -->
+<div class="header-bar">
+  <div style="max-width:1200px; margin:0 auto;">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <h1>Precursor Chemical Operator License</h1>
+        <p>Procedure Requirements Matrix &mdash; Mekong MOU Working Group on Chemical Control</p>
+        <div class="un-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          UNCTAD SmartRules Methodology
+        </div>
+      </div>
+      <div style="text-align:right; font-size:0.75rem; opacity:0.7; padding-top:0.25rem;">
+        <div>Mekong MOU Framework</div>
+        <div style="margin-top:0.15rem;">Model Procedure &mdash; Adapt to National Context</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Legend bar -->
+<div style="background:white; border-bottom:1px solid #e5e7eb; padding:0.6rem 2rem; font-size:0.75rem; color:#6b7280; display:flex; gap:2rem; flex-wrap:wrap; align-items:center;">
+  <span style="font-weight:600; color:#374151;">Legend:</span>
+  <span style="display:flex;align-items:center;gap:0.3rem;"><span class="type-badge type-data">DATA</span> Information field</span>
+  <span style="display:flex;align-items:center;gap:0.3rem;"><span class="type-badge type-doc">DOC</span> Formal document / proof</span>
+  <span style="display:flex;align-items:center;gap:0.3rem;"><span class="type-badge type-cond">COND</span> Substantial condition</span>
+  <span style="margin-left:1rem; border-left:1px solid #e5e7eb; padding-left:1rem; display:flex;align-items:center;gap:0.75rem;">
+    <span style="display:flex;align-items:center;gap:0.3rem;"><span class="legend-dot" style="background:#16a34a;"></span> Desk review</span>
+    <span style="display:flex;align-items:center;gap:0.3rem;"><span class="legend-dot" style="background:#f59e0b;"></span> Inspection</span>
+    <span style="display:flex;align-items:center;gap:0.3rem;"><span class="legend-dot" style="background:#9333ea;"></span> Commission</span>
+    <span style="display:flex;align-items:center;gap:0.3rem;"><span class="legend-dot" style="background:#e5e7eb;border:1px solid #d1d5db;"></span> Not assigned</span>
+  </span>
+</div>
+
+<div style="display:flex; min-height:calc(100vh - 160px);">
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar" style="background:#ffffff; border-right:1px solid #e5e7eb; padding:0 0.75rem 1.25rem; position:sticky; top:0; height:100vh; overflow-y:auto;">
+  <div class="sidebar-collapse-btn" onclick="toggleSidebar()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    <span>Collapse sidebar</span>
+  </div>
+  <div style="font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:#9ca3af; padding:0 0.75rem 0.6rem; margin-bottom:0.25rem;">Requirement Blocks</div>
+  <nav id="sidebar-nav"></nav>
+
+  <div style="border-top:1px solid #e5e7eb; margin-top:1.5rem; padding-top:1rem;">
+    <div style="font-size:0.7rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:#9ca3af; padding:0 0.75rem 0.6rem;">Agencies</div>
+    <div style="padding:0 0.75rem; font-size:0.73rem; color:#6b7280; line-height:1.9;">
+      <div style="color:#374151;">Ministry of Commerce</div>
+      <div style="color:#374151;">End-Use Verification</div>
+      <div style="color:#374151;">Drug Control Authority</div>
+      <div style="color:#374151;">Health Authority</div>
+      <div style="color:#374151;">Environment Agency</div>
+      <div style="color:#374151;">Police / Law Enforcement</div>
+      <div style="color:#374151;">Customs Department</div>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid #e5e7eb; margin-top:1.25rem; padding-top:1rem; padding:1rem 0.75rem 0; font-size:0.7rem; color:#9ca3af;">
+    <div>Click cells to toggle assignments.</div>
+    <div style="margin-top:0.25rem;">Click block headers to collapse.</div>
+  </div>
+</div>
+
+<!-- Expand tab (visible when sidebar collapsed) -->
+<div class="sidebar-expand-tab" id="sidebar-expand-tab" onclick="toggleSidebar()">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+</div>
+
+<!-- Main Content -->
+<div class="main-content" id="main-content" style="flex:1; padding:1.5rem 2rem 4rem; max-width:1400px;">
+
+<div id="blocks-container"></div>
+
+</div>
+</div>
+
+<script>
+const UNITS = ['MOC','EUV','NDA','FDA','ENV','POL','CUS'];
+const UNIT_SHORT = {
+  MOC:'Commerce', EUV:'End-Use Verification', NDA:'Drug Control Authority', FDA:'Health Authority',
+  ENV:'Environment', POL:'Police', CUS:'Customs'
+};
+const UNIT_FULL = {
+  MOC:'Ministry of Commerce', EUV:'End-Use Verification', NDA:'National Drug Control Authority',
+  FDA:'Health / Drug Administration', ENV:'Environment Agency', POL:'Police / Law Enforcement',
+  CUS:'Customs Department'
+};
+
+// V = verification type: D=desk, I=inspection, C=commission, null=not assigned
+const BLOCKS = [
+  {
+    id: 'applicant', num: 1, title: 'Applicant Identity',
+    rows: [
+      { name: 'Company legal name', type: 'data', v: { NDA:'D', MOC:'D' } },
+      { name: 'Legal form (corporation, partnership, sole proprietor)', type: 'data', v: { MOC:'D' } },
+      { name: 'Tax identification number', type: 'data', v: { MOC:'D' } },
+      { name: 'Registered address & operational address', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Business registration certificate', type: 'doc', v: { MOC:'D' } },
+      { name: 'Tax compliance certificate', type: 'doc', v: { MOC:'D' } },
+    ]
+  },
+  {
+    id: 'representative', num: 2, title: 'Authorized Representative',
+    rows: [
+      { name: 'Full name and position', type: 'data', v: { NDA:'D' } },
+      { name: 'National ID / passport number', type: 'data', v: { POL:'D' } },
+      { name: 'Contact details (phone, email)', type: 'data', v: { NDA:'D' } },
+      { name: 'Power of attorney or board resolution', type: 'doc', v: { NDA:'D', MOC:'D' } },
+      { name: 'ID document copy', type: 'doc', v: { POL:'D' } },
+    ]
+  },
+  {
+    id: 'corporate', num: 3, title: 'Corporate Structure & Ownership',
+    rows: [
+      { name: 'Shareholders and ownership percentages', type: 'data', v: { NDA:'D', MOC:'D' } },
+      { name: 'Beneficial owner(s) identification', type: 'data', v: { POL:'D' } },
+      { name: 'Parent company / group affiliation', type: 'data', v: { NDA:'D' } },
+      { name: 'Directors and key management', type: 'data', v: { POL:'D' } },
+      { name: 'Incorporation certificate', type: 'doc', v: { MOC:'D' } },
+      { name: 'Shareholder register extract', type: 'doc', v: { MOC:'D' } },
+      { name: 'Criminal record check &mdash; all directors', type: 'doc', v: { POL:'D' } },
+      { name: 'No links to drug-related offences', type: 'cond', v: { POL:'D', NDA:'D' } },
+    ]
+  },
+  {
+    id: 'chemical', num: 4, title: 'Chemical Profile',
+    rows: [
+      { name: 'List of precursor chemicals requested', type: 'data', v: { NDA:'D', FDA:'D' } },
+      { name: 'UN 1988 Convention classification (Table I / Table II)', type: 'data', v: { NDA:'D' } },
+      { name: 'National scheduling category', type: 'data', v: { NDA:'D', FDA:'D' } },
+      { name: 'Maximum quantities per chemical (annual)', type: 'data', v: { NDA:'D', CUS:'D' } },
+      { name: 'Chemical safety data sheets (SDS)', type: 'doc', v: { FDA:'D', ENV:'D' } },
+      { name: 'Quantities consistent with declared use', type: 'cond', v: { NDA:'D', EUV:'D' } },
+    ]
+  },
+  {
+    id: 'use', num: 5, title: 'Legitimate Use & End-Users',
+    rows: [
+      { name: 'Intended use for each chemical (industrial process, product)', type: 'data', v: { NDA:'D', EUV:'D' } },
+      { name: 'List of end-user clients', type: 'data', v: { NDA:'D', EUV:'D' } },
+      { name: 'Estimated annual consumption per chemical', type: 'data', v: { NDA:'D', EUV:'D' } },
+      { name: 'End-use declaration (signed)', type: 'doc', v: { NDA:'D', EUV:'D' } },
+      { name: 'Client contracts or purchase orders', type: 'doc', v: { NDA:'D', EUV:'D' } },
+      { name: 'Declared use is plausible and verifiable', type: 'cond', v: { NDA:'D', EUV:'D' } },
+      { name: 'End-users are legitimate licensed operators', type: 'cond', v: { NDA:'D' } },
+    ]
+  },
+  {
+    id: 'facilities', num: 6, title: 'Facilities & Storage',
+    rows: [
+      { name: 'Facility address(es)', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Storage capacity (volume, conditions)', type: 'data', v: { NDA:'I', FDA:'I' } },
+      { name: 'Security measures (locks, alarms, CCTV, access control)', type: 'data', v: { POL:'I' } },
+      { name: 'Ventilation and hazardous material handling', type: 'data', v: { FDA:'I', ENV:'I' } },
+      { name: 'Labelling and segregation of chemicals', type: 'data', v: { FDA:'I' } },
+      { name: 'Site plan / floor plan', type: 'doc', v: { NDA:'D', POL:'D' } },
+      { name: 'Fire safety certificate', type: 'doc', v: { FDA:'D' } },
+      { name: 'Environmental permit (if required)', type: 'doc', v: { ENV:'D' } },
+      { name: 'Facility meets minimum security standards', type: 'cond', v: { POL:'I', NDA:'I' } },
+      { name: 'Storage complies with hazardous substance regulations', type: 'cond', v: { FDA:'I', ENV:'I' } },
+    ]
+  },
+  {
+    id: 'staff', num: 7, title: 'Staff & Competence',
+    rows: [
+      { name: 'Designated responsible officer for precursors', type: 'data', v: { NDA:'D' } },
+      { name: 'Number of staff handling controlled chemicals', type: 'data', v: { NDA:'D' } },
+      { name: 'Qualifications and training records', type: 'doc', v: { NDA:'D', FDA:'D' } },
+      { name: 'Chemical safety training certificates', type: 'doc', v: { FDA:'D' } },
+      { name: 'Responsible officer has adequate competence', type: 'cond', v: { NDA:'D' } },
+    ]
+  },
+  {
+    id: 'records', num: 8, title: 'Record-Keeping & Inventory',
+    rows: [
+      { name: 'Record-keeping system description (digital or manual)', type: 'data', v: { NDA:'I' } },
+      { name: 'Stock reconciliation frequency', type: 'data', v: { NDA:'D' } },
+      { name: 'Record retention period (minimum years)', type: 'data', v: { NDA:'D' } },
+      { name: 'Sample inventory log', type: 'doc', v: { NDA:'I' } },
+      { name: 'Sample purchase/sale register', type: 'doc', v: { NDA:'I' } },
+      { name: 'System can track each transaction to source and destination', type: 'cond', v: { NDA:'I' } },
+      { name: 'Records available for inspection within 24 hours', type: 'cond', v: { NDA:'D', POL:'D' } },
+    ]
+  },
+  {
+    id: 'security', num: 9, title: 'Security & Diversion Prevention',
+    rows: [
+      { name: 'Suspicious order detection procedures', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Theft / loss reporting protocol', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Internal compliance officer designated', type: 'data', v: { NDA:'D' } },
+      { name: 'Know-your-customer (KYC) policy for buyers', type: 'doc', v: { NDA:'D' } },
+      { name: 'Incident response plan', type: 'doc', v: { POL:'D', NDA:'D' } },
+      { name: 'Written procedures exist and are operational', type: 'cond', v: { NDA:'I', POL:'I' } },
+      { name: 'Annual reporting of stock movements to authorities', type: 'cond', v: {} },
+    ]
+  },
+  {
+    id: 'transport', num: 10, title: 'Transport & Logistics',
+    rows: [
+      { name: 'Mode(s) of transport used', type: 'data', v: { CUS:'D' } },
+      { name: 'Authorised carriers / logistics partners', type: 'data', v: { CUS:'D', NDA:'D' } },
+      { name: 'Dangerous goods transport compliance', type: 'data', v: { ENV:'D' } },
+      { name: 'Dangerous goods transport license', type: 'doc', v: { ENV:'D' } },
+      { name: 'Carrier contracts or agreements', type: 'doc', v: { CUS:'D' } },
+      { name: 'Transport arrangements meet ADR / national DG standards', type: 'cond', v: { ENV:'D', CUS:'D' } },
+    ]
+  },
+  {
+    id: 'trade', num: 11, title: 'Import / Export',
+    rows: [
+      { name: 'Countries of origin (imports)', type: 'data', v: { CUS:'D', NDA:'D' } },
+      { name: 'Countries of destination (exports)', type: 'data', v: { CUS:'D', NDA:'D' } },
+      { name: 'Estimated annual volumes per chemical per route', type: 'data', v: { CUS:'D', NDA:'D' } },
+      { name: 'Trade partners (supplier / buyer names and addresses)', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Import / export license', type: 'doc', v: { CUS:'D', EUV:'D' } },
+      { name: 'PEN Online pre-export notification (per shipment)', type: 'doc', v: { NDA:'D', CUS:'D' } },
+      { name: 'End-user certificate from destination country', type: 'doc', v: { NDA:'D', CUS:'D' } },
+      { name: 'Trade routes are plausible and consistent', type: 'cond', v: { CUS:'D', NDA:'D' } },
+      { name: 'No trade with sanctioned entities or countries', type: 'cond', v: { CUS:'D', POL:'D' } },
+    ]
+  },
+  {
+    id: 'financial', num: 12, title: 'Financial & Compliance History',
+    rows: [
+      { name: 'Annual turnover (last 3 years)', type: 'data', v: { MOC:'D' } },
+      { name: 'Source of funds for chemical purchases', type: 'data', v: { MOC:'D' } },
+      { name: 'Prior regulatory violations or sanctions', type: 'data', v: { NDA:'D', POL:'D' } },
+      { name: 'Audited financial statements', type: 'doc', v: { MOC:'D' } },
+      { name: 'Tax clearance certificate', type: 'doc', v: { MOC:'D' } },
+      { name: 'Compliance history from previous licenses', type: 'doc', v: { NDA:'D' } },
+      { name: 'No unresolved violations or outstanding penalties', type: 'cond', v: { NDA:'D', POL:'D' } },
+      { name: 'Financial profile consistent with declared chemical volumes', type: 'cond', v: { EUV:'D', NDA:'D' } },
+    ]
+  }
+];
+
+// State
+const STORAGE_KEY = 'sr_precursor_vcells';
+let vcellState = {};
+try { vcellState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) {}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(vcellState));
+}
+
+function stateKey(blockId, rowIdx, unit) {
+  return `${blockId}_${rowIdx}_${unit}`;
+}
+
+// Rendering
+function renderBlocks() {
+  const container = document.getElementById('blocks-container');
+  const nav = document.getElementById('sidebar-nav');
+  let blocksHtml = '';
+  let navHtml = '';
+
+  BLOCKS.forEach((block, bi) => {
+    const dataCt = block.rows.filter(r => r.type === 'data').length;
+    const docCt = block.rows.filter(r => r.type === 'doc').length;
+    const condCt = block.rows.filter(r => r.type === 'cond').length;
+    const countParts = [];
+    if (dataCt) countParts.push(`${dataCt} fields`);
+    if (docCt) countParts.push(`${docCt} docs`);
+    if (condCt) countParts.push(`${condCt} cond`);
+
+    navHtml += `<a class="nav-link" href="#block-${block.id}" data-block="${block.id}">
+      <span class="nav-badge">${block.num}</span>
+      <span>${block.title}</span>
+    </a>`;
+
+    let rowsHtml = '';
+    block.rows.forEach((row, ri) => {
+      const rowClass = row.type === 'doc' ? 'row-doc' : (row.type === 'cond' ? 'row-cond' : '');
+      const typeClass = row.type === 'data' ? 'type-data' : (row.type === 'doc' ? 'type-doc' : 'type-cond');
+      const typeLabel = row.type === 'data' ? 'DATA' : (row.type === 'doc' ? 'DOC' : 'COND');
+
+      let cells = '';
+      UNITS.forEach(u => {
+        const sk = stateKey(block.id, ri, u);
+        const defaultV = row.v[u] || null;
+        const currentV = vcellState[sk] !== undefined ? vcellState[sk] : defaultV;
+        let cls = 'off';
+        let letter = '';
+        if (currentV === 'D') { cls = 'on-D'; letter = 'D'; }
+        else if (currentV === 'I') { cls = 'on-I'; letter = 'I'; }
+        else if (currentV === 'C') { cls = 'on-C'; letter = 'C'; }
+
+        const tooltip = currentV
+          ? `${UNIT_FULL[u]}: ${currentV === 'D' ? 'Desk review' : currentV === 'I' ? 'Inspection' : 'Commission'}`
+          : `${UNIT_FULL[u]}: not assigned`;
+
+        cells += `<td class="unit-cell"><div class="vcell ${cls}" data-key="${sk}" data-default="${defaultV||''}" title="${tooltip}" onclick="cycleCell(this)">${letter}</div></td>`;
+      });
+
+      rowsHtml += `<tr class="req-row ${rowClass}">
+        <td style="width:64px; text-align:center;"><span class="type-badge ${typeClass}">${typeLabel}</span></td>
+        <td class="name-cell">${row.name}</td>
+        ${cells}
+      </tr>`;
+    });
+
+    const unitHeaders = UNITS.map(u => `<th class="unit-col" title="${UNIT_FULL[u]}">${UNIT_SHORT[u]}</th>`).join('');
+
+    blocksHtml += `
+    <div class="block-card" id="block-${block.id}" style="margin-bottom:1.25rem;">
+      <div class="block-header" onclick="toggleBlock('${block.id}')">
+        <svg class="block-chevron" id="chev-${block.id}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        <span class="block-num">${block.num}</span>
+        <span class="block-title">${block.title}</span>
+        <span class="block-counts">${countParts.join(' &middot; ')}</span>
+      </div>
+      <div class="block-body" id="body-${block.id}">
+        <table class="req-table">
+          <thead><tr>
+            <th class="type-col">Type</th>
+            <th class="name-col">Requirement</th>
+            ${unitHeaders}
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+
+  container.innerHTML = blocksHtml;
+  nav.innerHTML = navHtml;
+  setupScrollSpy();
+  updateUnitCounts();
+}
+
+function cycleCell(el) {
+  const key = el.dataset.key;
+  const current = el.textContent.trim();
+  let next;
+  if (current === '') { next = 'D'; }
+  else if (current === 'D') { next = 'I'; }
+  else if (current === 'I') { next = 'C'; }
+  else { next = ''; }
+
+  el.className = 'vcell ' + (next === 'D' ? 'on-D' : next === 'I' ? 'on-I' : next === 'C' ? 'on-C' : 'off');
+  el.textContent = next;
+
+  const defaultV = el.dataset.default;
+  if (next === defaultV || (next === '' && defaultV === '')) {
+    delete vcellState[key];
+  } else {
+    vcellState[key] = next || null;
+  }
+
+  const unit = key.split('_').pop();
+  el.title = next
+    ? `${UNIT_FULL[unit]}: ${next === 'D' ? 'Desk review' : next === 'I' ? 'Inspection' : 'Commission'}`
+    : `${UNIT_FULL[unit]}: not assigned`;
+
+  saveState();
+  updateUnitCounts();
+}
+
+function toggleBlock(id) {
+  const body = document.getElementById('body-' + id);
+  const chev = document.getElementById('chev-' + id);
+  if (body.style.display === 'none') {
+    body.style.display = '';
+    chev.classList.remove('collapsed');
+  } else {
+    body.style.display = 'none';
+    chev.classList.add('collapsed');
+  }
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const tab = document.getElementById('sidebar-expand-tab');
+  const isCollapsed = sb.classList.toggle('collapsed');
+  tab.style.display = isCollapsed ? 'flex' : 'none';
+}
+
+function updateUnitCounts() {
+  // Count assignments per unit across all blocks
+  const counts = {};
+  UNITS.forEach(u => counts[u] = 0);
+
+  document.querySelectorAll('.vcell').forEach(v => {
+    if (!v.classList.contains('off')) {
+      const unit = v.dataset.key.split('_').pop();
+      counts[unit]++;
+    }
+  });
+}
+
+function setupScrollSpy() {
+  const links = document.querySelectorAll('.nav-link');
+  const sections = BLOCKS.map(b => document.getElementById('block-' + b.id));
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id.replace('block-', '');
+        links.forEach(l => l.classList.toggle('active', l.dataset.block === id));
+      }
+    });
+  }, { rootMargin: '-80px 0px -60% 0px' });
+
+  sections.forEach(s => { if (s) observer.observe(s); });
+}
+
+// Summary stats
+function getSummary() {
+  let totalReqs = 0, totalAssignments = 0;
+  BLOCKS.forEach(b => {
+    totalReqs += b.rows.length;
+    b.rows.forEach((r, ri) => {
+      UNITS.forEach(u => {
+        const sk = stateKey(b.id, ri, u);
+        const v = vcellState[sk] !== undefined ? vcellState[sk] : (r.v[u] || null);
+        if (v) totalAssignments++;
+      });
+    });
+  });
+  return { totalReqs, totalAssignments, blocks: BLOCKS.length, units: UNITS.length };
+}
+
+// Init
+renderBlocks();
+</script>
+
+</body>
+</html>
